@@ -388,11 +388,21 @@ local function onEnteringWorld(isLogin, isReload)
     end
 end
 
+local function printVersion()
+    print("Group Roll Table " .. C_AddOns.GetAddOnMetadata(addonName, "Version"))
+end
+
 local events = { "LOOT_HISTORY_UPDATE_DROP", "LOOT_HISTORY_UPDATE_ENCOUNTER" }
+panel:RegisterEvent("PLAYER_LOGIN")
 panel:RegisterEvent("START_LOOT_ROLL")
 panel:RegisterEvent("LOOT_HISTORY_CLEAR_HISTORY")
 panel:RegisterEvent("PLAYER_ENTERING_WORLD")
 panel:SetScript("OnEvent", function(self, event, ...)
+    if event == "PLAYER_LOGIN" then
+        printVersion()
+        self:UnregisterEvent(event)
+        return
+    end
     if event == "PLAYER_ENTERING_WORLD" then
         onEnteringWorld(...)
         if not self:IsShown() then return end
@@ -472,7 +482,7 @@ end
 SlashCmdList.GROUPROLLTABLE = function(message)
     local command = (message or ""):lower():match("^%s*(.-)%s*$")
     if command == "version" then
-        print("Group Roll Table " .. C_AddOns.GetAddOnMetadata(addonName, "Version"))
+        printVersion()
     elseif command == "test" then
         startPreview()
     elseif previewIndex then
