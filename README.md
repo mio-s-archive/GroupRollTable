@@ -15,5 +15,5 @@ For a manual install, download the ZIP ending in `-forever.zip` from the [latest
 ## Try it
 
 - `/rt` opens or closes the roll table.
-- `/rt version` prints the loaded add-on version in chat.
+- Login, UI reload, and `/rt version` show the loaded version in chat. If the WowUp **Addon Update Notifications** companion has listed a newer Group Roll Table release, the same line shows its version. WowUp includes pending manual updates in that list and skips add-ons with auto-update enabled.
 - `/rt test` previews eight sample items. In Compact, watch the expanded hammer roll as players choose Need or Greed and the winner is highlighted. Run the command again to replay it.

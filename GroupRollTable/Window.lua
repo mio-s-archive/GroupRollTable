@@ -388,8 +388,35 @@ local function onEnteringWorld(isLogin, isReload)
     end
 end
 
+local function releaseNumber(label)
+    if type(label) ~= "string" then return end
+    -- Direct GitHub installs use the Forever ZIP filename as their version label.
+    label = label:gsub("^GroupRollTable%-", ""):gsub("%-forever%.zip$", "")
+    return label:match("^v?(%d+%.%d+%.%d+)$")
+end
+
+local function isNewerRelease(latest, loaded)
+    local installed = loaded:gmatch("%d+")
+    for part in latest:gmatch("%d+") do
+        local new, old = tonumber(part), tonumber(installed())
+        if new ~= old then return new > old end
+    end
+    return false
+end
+
 local function printVersion()
-    print("Group Roll Table " .. C_AddOns.GetAddOnMetadata(addonName, "Version"))
+    local version = C_AddOns.GetAddOnMetadata(addonName, "Version")
+    local message = "Group Roll Table " .. version
+    local updates = type(WOWUP_DATA) == "table" and WOWUP_DATA.updateAddonsList
+    if type(updates) == "table" then
+        local entry = updates[addonName] or updates["Group Roll Table"]
+        local latest = type(entry) == "table" and releaseNumber(entry[2])
+        local loaded = releaseNumber(version)
+        if latest and loaded and isNewerRelease(latest, loaded) then
+            message = message .. " — Version " .. latest .. " is available in WowUp."
+        end
+    end
+    print(message)
 end
 
 local events = { "LOOT_HISTORY_UPDATE_DROP", "LOOT_HISTORY_UPDATE_ENCOUNTER" }
