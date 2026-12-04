@@ -10,7 +10,7 @@ panel:SetMovable(true)
 panel:EnableMouse(true)
 panel:RegisterForDrag("LeftButton")
 panel:SetScript("OnDragStart", panel.StartMoving)
-local compactMode = false
+local compactMode, minimized = false, false
 local function settings()
     if type(GroupRollTableDB) ~= "table" then GroupRollTableDB = {} end
     return GroupRollTableDB
@@ -70,6 +70,31 @@ title:SetText("Group Roll Table")
 local close = CreateFrame("Button", nil, panel, "UIPanelCloseButton")
 close:SetPoint("TOPRIGHT", -4, -4)
 close:SetScript("OnClick", function() panel:Hide() end)
+local titleBar = CreateFrame("Frame", nil, panel)
+titleBar:SetPoint("TOPLEFT", 10, -5)
+titleBar:SetSize(174, 24)
+texture(titleBar, 0, -2, 20, 20):SetTexture(dice)
+label(titleBar, "GameFontNormal", 25, -5, 146):SetText("Group Roll Table")
+titleBar:Hide()
+
+local minimize = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+local closeWidth, closeHeight = close:GetSize()
+minimize:SetSize(closeWidth - 4, closeHeight - 6)
+minimize:SetPoint("RIGHT", close, "LEFT", -3, 0)
+minimize:SetHitRectInsets(-2, -2, -3, -3)
+local function goldStroke(width, height)
+    local stroke = minimize:CreateTexture(nil, "OVERLAY")
+    stroke:SetSize(width, height)
+    stroke:SetPoint("CENTER")
+    stroke:SetColorTexture(1, 0.82, 0, 1)
+    return stroke
+end
+goldStroke(10, 2)
+local plusStem = goldStroke(2, 10)
+
+local layoutButton = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+layoutButton:SetSize(70, 20)
+layoutButton:SetPoint("RIGHT", minimize, "LEFT", -4, 0)
 
 texture(detailView, 12, -46, 500, 67, "BACKGROUND"):SetColorTexture(0.15, 0.12, 0.085, 1)
 texture(detailView, 12, -113, 500, 1):SetColorTexture(0.65, 0.48, 0.23, 0.8)
@@ -114,7 +139,7 @@ local previous = pageButton("Previous item", "BOTTOMLEFT", 16)
 local nextItem = pageButton("Next item", "BOTTOMRIGHT", -16)
 local clearFinished = CreateFrame("Button", nil, detailView, "UIPanelButtonTemplate")
 clearFinished:SetSize(148, 20)
-clearFinished:SetPoint("TOPRIGHT", -111, -8)
+clearFinished:SetPoint("RIGHT", layoutButton, "LEFT", -4, 0)
 clearFinished:SetText("Clear finished rolls")
 
 local autoClear = CreateFrame("CheckButton", nil, detailView, "UICheckButtonTemplate")
@@ -155,6 +180,14 @@ local function hideOwnedTooltip(owner)
     if GameTooltip:IsOwned(owner) then GameTooltip:Hide() end
 end
 itemHover:SetScript("OnLeave", hideOwnedTooltip)
+itemHover:SetScript("OnHide", hideOwnedTooltip)
+minimize:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:SetText(minimized and "Restore roll table" or "Minimize roll table")
+    GameTooltip:Show()
+end)
+minimize:SetScript("OnLeave", hideOwnedTooltip)
+minimize:SetScript("OnHide", hideOwnedTooltip)
 
 local function showClassTooltip(owner)
     if owner.className then
@@ -196,6 +229,7 @@ local function rowAt(index)
 end
 
 local function draw(resetScroll)
+    if minimized then return end
     local list = previewIndex and previewItems or items
     simulateEntry:SetShown(previewIndex ~= nil and not compactMode)
     if compactMode then
@@ -325,10 +359,6 @@ end
 previous:SetScript("OnClick", function() step(-1) end)
 nextItem:SetScript("OnClick", function() step(1) end)
 
-local layoutButton = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
-layoutButton:SetSize(70, 20)
-layoutButton:SetPoint("TOPRIGHT", -35, -8)
-
 local function applyLayout()
     local db = settings()
     autoClear:SetChecked(db.autoClearOnDungeonEntry == true)
@@ -340,10 +370,16 @@ local function applyLayout()
         end
         if validPosition(pos) then db.position = pos end
     end
-    detailView:SetShown(not compactMode)
-    compactView:SetShown(compactMode)
+    minimized = db.minimized == true
+    titleBar:SetShown(minimized)
+    plusStem:SetShown(minimized)
+    layoutButton:SetShown(not minimized)
+    detailView:SetShown(not minimized and not compactMode)
+    compactView:SetShown(not minimized and compactMode)
     layoutButton:SetText(compactMode and "Detailed" or "Compact")
-    if compactMode then panel:SetWidth(addon.compactWidth) else panel:SetSize(524, 422) end
+    panel:SetWidth(compactMode and addon.compactWidth or 524)
+    if minimized then panel:SetHeight(36)
+    elseif not compactMode then panel:SetHeight(422) end
     panel:ClearAllPoints()
     local pos = db.position
     if validPosition(pos) then
@@ -354,6 +390,14 @@ local function applyLayout()
         panel:SetPoint("RIGHT", UIParent, "RIGHT", -36, 0)
     end
 end
+
+minimize:SetScript("OnClick", function()
+    rememberPosition()
+    settings().minimized = not minimized
+    hideOwnedTooltip(minimize)
+    applyLayout()
+    draw(false)
+end)
 
 layoutButton:SetScript("OnClick", function()
     if not validPosition(settings().position) then rememberPosition() end

@@ -110,7 +110,7 @@ end
 function addon.CreateCompactView(panel)
     local view = CreateFrame("Frame", nil, panel)
     view:SetAllPoints(panel)
-    local title = label(view, "GameFontNormal", 12, 11, addon.compactWidth - 122)
+    local title = label(view, "GameFontNormal", 12, 11, addon.compactWidth - 158)
     local scroll = CreateFrame("ScrollFrame", "GroupRollTableCompactScroll", view, "UIPanelScrollFrameTemplate")
     scroll.scrollBarHideable = true
     scroll.ScrollBar:Hide()

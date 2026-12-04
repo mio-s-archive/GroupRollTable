@@ -6,6 +6,8 @@ Group Roll Table shows who rolled Need, Greed, or Pass on group loot in WoW Fore
 
 **Detailed** shows one item's full roll table at a time. Use **Clear finished rolls** to start fresh for the next dungeon, or enable automatic clearing on dungeon entry. Rolls still in progress stay in the list.
 
+In either view, click **−** beside the close button to minimize the window to its title bar. Roll tracking continues while minimized. Click **+** in the title bar to restore the window. The addon remembers this setting across reloads.
+
 ## Install
 
 In WowUp, select **WoW Forever**, choose **Install from URL**, and paste this GitHub repository's URL to get release updates.

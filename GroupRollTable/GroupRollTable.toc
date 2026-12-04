@@ -1,7 +1,7 @@
 ## Interface: 16001, 120107
 ## Title: Group Roll Table
 ## Notes: Opens when a group loot roll starts. Browse with /rt or preview with /rt test.
-## Version: 0.8.3
+## Version: 0.8.4
 ## OptionalDeps: wowup_data_addon
 ## SavedVariables: GroupRollTableDB
 ## SavedVariablesPerCharacter: GroupRollTableCleared
