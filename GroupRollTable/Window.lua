@@ -1,4 +1,4 @@
-local _, addon = ...
+local addonName, addon = ...
 
 local panel = CreateFrame("Frame", "GroupRollTableWindow", UIParent, "BackdropTemplate")
 panel:Hide()
@@ -470,7 +470,10 @@ local function startPreview()
 end
 
 SlashCmdList.GROUPROLLTABLE = function(message)
-    if (message or ""):lower():match("^%s*test%s*$") then
+    local command = (message or ""):lower():match("^%s*(.-)%s*$")
+    if command == "version" then
+        print("Group Roll Table " .. C_AddOns.GetAddOnMetadata(addonName, "Version"))
+    elseif command == "test" then
         startPreview()
     elseif previewIndex then
         panel:SetScript("OnUpdate", nil)

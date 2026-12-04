@@ -10,9 +10,10 @@ Group Roll Table shows who rolled Need, Greed, or Pass on group loot in WoW Fore
 
 In WowUp, select **WoW Forever**, choose **Install from URL**, and paste this GitHub repository's URL to get release updates.
 
-For a manual install, download `GroupRollTable-0.8.0-forever.zip` from the v0.8.0 release and extract the `GroupRollTable` folder into `World of Warcraft/_forever_/Interface/AddOns/`.
+For a manual install, download the ZIP ending in `-forever.zip` from the [latest release](https://github.com/mio-s-archive/GroupRollTable/releases/latest) and extract the `GroupRollTable` folder into `World of Warcraft/_forever_/Interface/AddOns/`.
 
 ## Try it
 
 - `/rt` opens or closes the roll table.
+- `/rt version` prints the loaded add-on version in chat.
 - `/rt test` previews eight sample items. In Compact, watch the expanded hammer roll as players choose Need or Greed and the winner is highlighted. Run the command again to replay it.
