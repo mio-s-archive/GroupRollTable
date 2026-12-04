@@ -126,8 +126,33 @@ function addon.IsFinished(drop)
     return false
 end
 
-function addon.GetItems(clearFinished)
+-- The link carries its quality even while the item's data is still loading.
+local linkQualities = { ["9d9d9d"]=0, ffffff=1, ["1eff00"]=2, ["0070dd"]=3,
+    a335ee=4, ff8000=5, e6cc80=6, ["00ccff"]=7 }
+function addon.ItemQuality(link)
+    if type(link) ~= "string" then return end
+    local named = link:match("^|cnIQ(%d+):")
+    if named then return tonumber(named) end
+    local hex = link:match("^|c%x%x(%x%x%x%x%x%x)")
+    if hex and linkQualities[hex:lower()] then return linkQualities[hex:lower()] end
+    return value(C_Item.GetItemQualityByID(link))
+end
+
+function addon.MatchesRarity(link, minimum)
+    if not minimum or minimum == 0 then return true end
+    local quality = addon.ItemQuality(link)
+    return quality ~= nil and quality >= minimum
+end
+
+local function newer(a, b)
+    if (a.time or 0) ~= (b.time or 0) then return (a.time or 0) > (b.time or 0) end
+    if a.encounterID ~= b.encounterID then return a.encounterID > b.encounterID end
+    return a.key > b.key
+end
+
+function addon.GetItems(clearFinished, latestOnly, minimum)
     local items = {}
+    local latest
     local encounters = C_LootHistory.GetAllEncounterInfos()
     if not readable(encounters) then return items end
     local cleared = type(GroupRollTableCleared) == "table" and GroupRollTableCleared or {}
@@ -137,7 +162,7 @@ function addon.GetItems(clearFinished)
             local drops = C_LootHistory.GetSortedDropsForEncounter(encounter.encounterID)
             if readable(drops) then
                 for _, drop in ipairs(drops) do
-                    if readable(drop) and value(drop.lootListKey) then
+                    if readable(drop) and value(drop.lootListKey) and addon.MatchesRarity(value(drop.itemHyperlink), minimum) then
                         local item = {
                             encounterID = encounter.encounterID,
                             encounter = value(encounter.encounterName) or "Group loot",
@@ -147,12 +172,9 @@ function addon.GetItems(clearFinished)
                             allPassed = value(drop.allPassed),
                             finished = addon.IsFinished(drop),
                         }
-                        -- A later drop can reuse both the hyperlink and a history slot.
-                        local key = item.encounterID .. ":" .. item.key
-                        if clearFinished and item.finished and item.time then
-                            cleared[key] = item.time
-                        end
-                        if not (item.finished and item.time and cleared[key] == item.time) then
+                        if latestOnly then
+                            if not latest or newer(item, latest) then latest = item end
+                        else
                             items[#items + 1] = item
                         end
                     end
@@ -160,13 +182,23 @@ function addon.GetItems(clearFinished)
             end
         end
     end
+    if latest then items[1] = latest end
+    local visible = {}
+    for _, item in ipairs(items) do
+        -- A later drop can reuse both the hyperlink and a history slot.
+        local key = item.encounterID .. ":" .. item.key
+        if clearFinished and item.finished and item.time then cleared[key] = item.time end
+        if not (item.finished and item.time and cleared[key] == item.time) then
+            visible[#visible + 1] = item
+        end
+    end
     if clearFinished then GroupRollTableCleared = cleared end
-    table.sort(items, function(a, b)
+    table.sort(visible, function(a, b)
         if (a.time or 0) ~= (b.time or 0) then return (a.time or 0) > (b.time or 0) end
         if a.encounterID ~= b.encounterID then return a.encounterID > b.encounterID end
         return a.key < b.key
     end)
-    return items
+    return visible
 end
 
 function addon.GetPlayers(item)

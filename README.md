@@ -8,6 +8,12 @@ Group Roll Table shows who rolled Need, Greed, or Pass on group loot in WoW Fore
 
 In either view, click **−** beside the close button to minimize the window to its title bar. Roll tracking continues while minimized. Click **+** in the title bar to restore the window. The addon remembers this setting across reloads.
 
+## Options
+
+Click the dice on the minimap or type `/rt options`. Drag the dice to move it. You can hide the minimap button, turn automatic opening on or off, and adjust the roll table from 70% to 150% in 5% steps.
+
+Enable **Show only the latest item** to follow a single roll through to its result. The next qualifying item replaces it. Choose a **Minimum item rarity** to filter both views and automatic opening. For example, with **Rare** selected, an Uncommon drop leaves the current item on screen.
+
 ## Install
 
 In WowUp, select **WoW Forever**, choose **Install from URL**, and paste this GitHub repository's URL to get release updates.
@@ -19,3 +25,4 @@ For a manual install, download the ZIP ending in `-forever.zip` from the [latest
 - `/rt` opens or closes the roll table.
 - Login, UI reload, and `/rt version` show the loaded version in chat. If the WowUp **Addon Update Notifications** companion has listed a newer Group Roll Table release, the same line shows its version. WowUp includes pending manual updates in that list and skips add-ons with auto-update enabled.
 - `/rt test` previews eight sample items. In Compact, watch the expanded hammer roll as players choose Need or Greed and the winner is highlighted. Run the command again to replay it.
+- During the preview, use `/rt test next` to simulate the next drop and see the latest item change.

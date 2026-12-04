@@ -188,8 +188,11 @@ function addon.CreateCompactView(panel)
         local anchorIndex = indexAt(offset)
         local anchor = items[anchorIndex]
         local within = offset - cardTop(anchorIndex)
-        if self.resetOnDisplay or self.preview ~= preview then
-            expanded = preview and list[1] and identity(list[1]) or nil
+        local first = list[1] and identity(list[1])
+        local latestOnly = addon.Settings().latestOnly
+        local newLatest = latestOnly and first ~= (items[1] and identity(items[1]))
+        if self.resetOnDisplay or self.preview ~= preview or newLatest then
+            expanded = (preview or latestOnly) and first or nil
             anchor, offset = nil, 0
             self.resetOnDisplay = false
         end
@@ -226,7 +229,11 @@ function addon.CreateCompactView(panel)
         for i = (players and #players or 0) + 1, #rows do rows[i]:Hide() end
         empty:SetShown(#items == 0 or (players and #players == 0) or false)
         empty:SetPoint("TOPLEFT", 0, -(top + 5))
-        empty:SetText(#items == 0 and "No group loot yet" or "Awaiting rolls")
+        if #items == 0 then
+            empty:SetText((addon.Settings().minimumQuality or 0) > 0 and "No rolls match your rarity setting." or "No group loot yet")
+        else
+            empty:SetText("Awaiting rolls")
+        end
         local height = math.max(28, #items * cardHeight + extraHeight)
         viewport = math.min(height, maxHeight)
         panel:SetHeight(35 + viewport + 8)

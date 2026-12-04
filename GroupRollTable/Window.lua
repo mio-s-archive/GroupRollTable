@@ -11,10 +11,7 @@ panel:EnableMouse(true)
 panel:RegisterForDrag("LeftButton")
 panel:SetScript("OnDragStart", panel.StartMoving)
 local compactMode, minimized = false, false
-local function settings()
-    if type(GroupRollTableDB) ~= "table" then GroupRollTableDB = {} end
-    return GroupRollTableDB
-end
+local settings = addon.Settings
 
 local function validPosition(pos)
     return type(pos) == "table" and type(pos.x) == "number" and type(pos.y) == "number"
@@ -23,10 +20,12 @@ end
 local function rememberPosition()
     local x, top = panel:GetLeft(), panel:GetTop()
     if x and top then
-        local y = top - UIParent:GetHeight()
+        local scale = panel:GetScale()
+        x = x * scale
+        local y = top * scale - UIParent:GetHeight()
         settings().position = { x = x, y = y }
         panel:ClearAllPoints()
-        panel:SetPoint("TOPLEFT", UIParent, "TOPLEFT", x, y)
+        panel:SetPoint("TOPLEFT", UIParent, "TOPLEFT", x / scale, y / scale)
     end
 end
 panel:SetScript("OnDragStop", function(self)
@@ -149,6 +148,7 @@ autoClear.Text:SetText("Clear finished rolls on dungeon entry")
 autoClear:SetHitRectInsets(0, -autoClear.Text:GetStringWidth(), 0, 0)
 autoClear:SetScript("OnClick", function(self)
     settings().autoClearOnDungeonEntry = self:GetChecked() == true
+    addon.RefreshOptions()
 end)
 
 local simulateEntry = CreateFrame("Button", nil, detailView, "UIPanelButtonTemplate")
@@ -162,6 +162,22 @@ local items = {}
 local selectedIndex = 0
 local previewIndex
 local previewItems
+local previewSource
+local function filterPreview()
+    local db = settings()
+    local selected = previewItems and previewItems[previewIndex]
+    previewItems = {}
+    previewIndex = 1
+    for _, item in ipairs(previewSource) do
+        if addon.MatchesRarity(item.link, db.minimumQuality) then
+            if not item.cleared then
+                previewItems[#previewItems + 1] = item
+                if item == selected then previewIndex = #previewItems end
+            end
+            if db.latestOnly then break end
+        end
+    end
+end
 local function displayedItem()
     if previewIndex then return previewItems[previewIndex] end
     return items[selectedIndex]
@@ -230,6 +246,7 @@ end
 
 local function draw(resetScroll)
     if minimized then return end
+    if previewIndex then filterPreview() end
     local list = previewIndex and previewItems or items
     simulateEntry:SetShown(previewIndex ~= nil and not compactMode)
     if compactMode then
@@ -273,11 +290,15 @@ local function draw(resetScroll)
     content:SetHeight(math.max(1, #players * 23))
     local offset = resetScroll and 0 or scroll:GetVerticalScroll()
     scroll:SetVerticalScroll(math.min(offset, math.max(0, content:GetHeight() - scroll:GetHeight())))
-    empty:SetText(item and "No player rolls available." or "No group loot in the current loot history.")
+    empty:SetText(item and "No player rolls available." or
+        (settings().minimumQuality or 0) > 0 and "No rolls match your rarity setting." or "No group loot in the current loot history.")
     empty:SetShown(#players == 0)
     counter:SetText(item and ("Item %d of %d"):format(page, count) or "")
     previous:SetEnabled(page > 1)
     nextItem:SetEnabled(page < count)
+    previous:SetShown(not settings().latestOnly)
+    nextItem:SetShown(not settings().latestOnly)
+    counter:SetShown(not settings().latestOnly)
     local canClear = false
     for _, entry in ipairs(list) do
         if (previewIndex and addon.IsFinished(entry)) or (entry.finished and entry.time) then
@@ -299,7 +320,8 @@ local function refresh(clear)
         return
     end
     local old = items[selectedIndex]
-    items = addon.GetItems(clear)
+    local db = settings()
+    items = addon.GetItems(clear, db.latestOnly, db.minimumQuality)
     if old and not followNewest then
         for i, item in ipairs(items) do
             if old.encounterID == item.encounterID and old.key == item.key then
@@ -314,24 +336,24 @@ local function refresh(clear)
     draw(not (old and first and old.encounterID == first.encounterID and old.key == first.key))
 end
 
-local function clearFinishedPreviewRolls()
-    local remaining, selected = {}, displayedItem()
-    previewIndex = 1
-    for _, item in ipairs(previewItems) do
-        if not addon.IsFinished(item) then
-            remaining[#remaining + 1] = item
-            if item == selected then previewIndex = #remaining end
+local function clearFinishedPreviewRolls(list)
+    local removed, total = 0, 0
+    for _, item in ipairs(list) do
+        if not item.cleared then
+            total = total + 1
+            if addon.IsFinished(item) then
+                item.cleared = true
+                removed = removed + 1
+            end
         end
     end
-    local removed = #previewItems - #remaining
-    previewItems = remaining
     draw(true)
-    return removed
+    return removed, total
 end
 
 clearFinished:SetScript("OnClick", function()
     if previewIndex then
-        clearFinishedPreviewRolls()
+        clearFinishedPreviewRolls(previewItems)
     else
         refresh(true)
     end
@@ -343,8 +365,8 @@ simulateEntry:SetScript("OnClick", function()
         print("Auto-clear is off. Check 'Clear finished rolls on dungeon entry' to try it in the preview.")
         return
     end
-    local removed = clearFinishedPreviewRolls()
-    print(("Dungeon entry simulated. Cleared %d of %d sample rolls."):format(removed, removed + #previewItems))
+    local removed, total = clearFinishedPreviewRolls(previewSource)
+    print(("Dungeon entry simulated. Cleared %d of %d sample rolls."):format(removed, total))
 end)
 
 local function step(delta)
@@ -361,6 +383,8 @@ nextItem:SetScript("OnClick", function() step(1) end)
 
 local function applyLayout()
     local db = settings()
+    local scale = (db.scalePercent or 100) / 100
+    panel:SetScale(scale)
     autoClear:SetChecked(db.autoClearOnDungeonEntry == true)
     compactMode = db.compact == true
     if not validPosition(db.position) then
@@ -383,11 +407,24 @@ local function applyLayout()
     panel:ClearAllPoints()
     local pos = db.position
     if validPosition(pos) then
-        panel:SetPoint("TOPLEFT", UIParent, "TOPLEFT", pos.x, pos.y)
+        panel:SetPoint("TOPLEFT", UIParent, "TOPLEFT", pos.x / scale, pos.y / scale)
     elseif compactMode then
         panel:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 36, -120)
     else
         panel:SetPoint("RIGHT", UIParent, "RIGHT", -36, 0)
+    end
+end
+
+function addon.OptionsChanged(key)
+    addon.RefreshOptions()
+    if key == "showMinimapButton" then addon.RefreshMinimap() end
+    if not panel:IsShown() then return end
+    if key == "scalePercent" and not validPosition(settings().position) then rememberPosition() end
+    applyLayout()
+    if key == "latestOnly" or key == "minimumQuality" then
+        compactView:Reset()
+        followNewest = true
+        refresh()
     end
 end
 
@@ -463,6 +500,39 @@ local function printVersion()
     print(message)
 end
 
+local function queueRefresh()
+    panel:SetScript("OnUpdate", function(self)
+        self:SetScript("OnUpdate", nil)
+        refresh()
+    end)
+end
+
+local function onRollStart(rollID, retry)
+    if not panel:IsShown() and settings().autoOpen == false then return end
+    if retry then
+        local left = GetLootRollTimeLeft(rollID)
+        if issecretvalue(left) or type(left) ~= "number" or left <= 0 then return end
+    end
+    local minimum = settings().minimumQuality or 0
+    if minimum > 0 then
+        if issecretvalue(rollID) or type(rollID) ~= "number" then return end
+        local _, _, _, quality = GetLootRollItemInfo(rollID)
+        if issecretvalue(quality) then return end
+        if quality == nil then
+            local link = GetLootRollItemLink(rollID)
+            if not issecretvalue(link) then quality = addon.ItemQuality(link) end
+        end
+        if quality == nil then
+            C_Timer.After(0.25, function() onRollStart(rollID, true) end)
+            return
+        end
+        if quality < minimum then return end
+    end
+    if previewIndex or not panel:IsShown() then followNewest = true end
+    previewIndex = nil
+    if panel:IsShown() then queueRefresh() else panel:Show() end
+end
+
 local events = { "LOOT_HISTORY_UPDATE_DROP", "LOOT_HISTORY_UPDATE_ENCOUNTER" }
 panel:RegisterEvent("PLAYER_LOGIN")
 panel:RegisterEvent("START_LOOT_ROLL")
@@ -470,6 +540,7 @@ panel:RegisterEvent("LOOT_HISTORY_CLEAR_HISTORY")
 panel:RegisterEvent("PLAYER_ENTERING_WORLD")
 panel:SetScript("OnEvent", function(self, event, ...)
     if event == "PLAYER_LOGIN" then
+        addon.RefreshMinimap()
         printVersion()
         self:UnregisterEvent(event)
         return
@@ -482,20 +553,14 @@ panel:SetScript("OnEvent", function(self, event, ...)
         GroupRollTableCleared = nil
         if not self:IsShown() then return end
     end
-    if event == "START_LOOT_ROLL" and (previewIndex or not self:IsShown()) then
-        previewIndex = nil
-        followNewest = true
-        if not self:IsShown() then
-            self:Show()
-            return
-        end
+    if event == "START_LOOT_ROLL" then
+        local rollID = ...
+        onRollStart(rollID)
+        return
     end
     if previewIndex then return end
     -- Multiple drops may change in a single frame.
-    self:SetScript("OnUpdate", function(frame)
-        frame:SetScript("OnUpdate", nil)
-        refresh()
-    end)
+    queueRefresh()
 end)
 panel:SetScript("OnShow", function(self)
     applyLayout()
@@ -515,14 +580,32 @@ end)
 SLASH_GROUPROLLTABLE1 = "/rolltable"
 SLASH_GROUPROLLTABLE2 = "/grt"
 SLASH_GROUPROLLTABLE3 = "/rt"
-local function startPreview()
+local function startPreview(nextRoll)
     compactView:Reset()
-    previewItems = CopyTable(addon.sampleItems)
-    previewIndex = 1
-    local hammer = previewItems[1]
     local sample = addon.sampleItems[1]
-    hammer.encounter = sample.encounter .. " · In progress"
-    for _, player in ipairs(hammer.rollInfos) do
+    if nextRoll and previewIndex then
+        for i, original in ipairs(addon.sampleItems) do
+            if original.link == previewSource[1].link then
+                previewSource[1].rollInfos = CopyTable(original.rollInfos)
+                previewSource[1].encounter = original.encounter
+                previewSource[1].allPassed = original.allPassed
+                sample = addon.sampleItems[i % #addon.sampleItems + 1]
+                break
+            end
+        end
+        for i, item in ipairs(previewSource) do
+            if item.link == sample.link then table.remove(previewSource, i) break end
+        end
+        table.insert(previewSource, 1, CopyTable(sample))
+    else
+        previewSource = CopyTable(addon.sampleItems)
+    end
+    previewItems = nil
+    previewIndex = 1
+    local rolling = previewSource[1]
+    rolling.allPassed = false
+    rolling.encounter = sample.encounter .. " · In progress"
+    for _, player in ipairs(rolling.rollInfos) do
         player.state = Enum.EncounterLootDropRollState.NoRoll
         player.roll = nil
         player.isWinner = nil
@@ -536,14 +619,15 @@ local function startPreview()
         elapsed = 0
         local roll = sample.rollInfos[nextPlayer]
         if roll then
-            local player = hammer.rollInfos[nextPlayer]
+            local player = rolling.rollInfos[nextPlayer]
             player.state, player.roll = roll.state, roll.roll
             nextPlayer = nextPlayer + 1
         else
-            for i, player in ipairs(hammer.rollInfos) do
+            for i, player in ipairs(rolling.rollInfos) do
                 player.isWinner = sample.rollInfos[i].isWinner
             end
-            hammer.encounter = sample.encounter
+            rolling.encounter = sample.encounter
+            rolling.allPassed = sample.allPassed
             self:SetScript("OnUpdate", nil)
         end
         draw(false)
@@ -554,8 +638,12 @@ SlashCmdList.GROUPROLLTABLE = function(message)
     local command = (message or ""):lower():match("^%s*(.-)%s*$")
     if command == "version" then
         printVersion()
+    elseif command == "options" then
+        addon.ToggleOptions()
     elseif command == "test" then
         startPreview()
+    elseif command == "test next" then
+        startPreview(true)
     elseif previewIndex then
         panel:SetScript("OnUpdate", nil)
         previewIndex = nil
