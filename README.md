@@ -1,0 +1,18 @@
+# Group Roll Table
+
+Group Roll Table shows who rolled Need, Greed, or Pass on group loot in WoW Forever. It opens automatically when a group loot roll starts.
+
+**Compact** shows each item's icon, winner, and winning roll. Click **+** beside an item to see each player's choice and number. A gold highlight marks the winner's row when the roll finishes.
+
+**Detailed** shows one item's full roll table at a time. Use **Clear finished rolls** to start fresh for the next dungeon, or enable automatic clearing on dungeon entry. Rolls still in progress stay in the list.
+
+## Install
+
+In WowUp, select **WoW Forever**, choose **Install from URL**, and paste this GitHub repository's URL to get release updates.
+
+For a manual install, download `GroupRollTable-0.8.0-forever.zip` from the v0.8.0 release and extract the `GroupRollTable` folder into `World of Warcraft/_forever_/Interface/AddOns/`.
+
+## Try it
+
+- `/rt` opens or closes the roll table.
+- `/rt test` previews eight sample items. In Compact, watch the expanded hammer roll as players choose Need or Greed and the winner is highlighted. Run the command again to replay it.

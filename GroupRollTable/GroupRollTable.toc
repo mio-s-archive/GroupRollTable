@@ -1,0 +1,11 @@
+## Interface: 16001, 120107
+## Title: Group Roll Table
+## Notes: Opens when a group loot roll starts. Browse with /rt or preview with /rt test.
+## Version: 0.8.0
+## SavedVariables: GroupRollTableDB
+## SavedVariablesPerCharacter: GroupRollTableCleared
+## IconTexture: Interface\Buttons\UI-GroupLoot-Dice-Up
+
+History.lua
+Compact.lua
+Window.lua
