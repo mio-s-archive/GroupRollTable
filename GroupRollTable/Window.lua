@@ -40,7 +40,6 @@ panel:SetBackdrop({
 })
 panel:SetBackdropColor(0.055, 0.06, 0.075, 0.97)
 panel:SetBackdropBorderColor(0.66, 0.49, 0.24, 1)
-tinsert(UISpecialFrames, "GroupRollTableWindow")
 
 local function label(parent, font, x, y, width, align)
     local text = parent:CreateFontString(nil, "OVERLAY", font)
@@ -507,6 +506,16 @@ local function queueRefresh()
     end)
 end
 
+local function restoreForNewRoll()
+    local db = settings()
+    if not db.minimized or db.restoreOnNewRoll == false then return end
+    db.minimized = false
+    followNewest = true
+    compactView:Reset()
+    hideOwnedTooltip(minimize)
+    if panel:IsShown() then applyLayout() end
+end
+
 local function onRollStart(rollID, retry)
     if not panel:IsShown() and settings().autoOpen == false then return end
     if retry then
@@ -530,6 +539,7 @@ local function onRollStart(rollID, retry)
     end
     if previewIndex or not panel:IsShown() then followNewest = true end
     previewIndex = nil
+    restoreForNewRoll()
     if panel:IsShown() then queueRefresh() else panel:Show() end
 end
 
@@ -603,6 +613,7 @@ local function startPreview(nextRoll)
     previewItems = nil
     previewIndex = 1
     local rolling = previewSource[1]
+    if addon.MatchesRarity(rolling.link, settings().minimumQuality) then restoreForNewRoll() end
     rolling.allPassed = false
     rolling.encounter = sample.encounter .. " · In progress"
     for _, player in ipairs(rolling.rollInfos) do

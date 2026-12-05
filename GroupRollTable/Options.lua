@@ -7,7 +7,7 @@ end
 
 local options = CreateFrame("Frame", "GroupRollTableOptions", UIParent, "BackdropTemplate")
 options:Hide()
-options:SetSize(370, 372)
+options:SetSize(370, 400)
 options:SetPoint("CENTER")
 options:SetFrameStrata("FULLSCREEN_DIALOG")
 options:EnableMouse(true)
@@ -62,8 +62,9 @@ label("The next roll replaces the item in both views.", "GameFontHighlightSmall"
 checkbox("autoClearOnDungeonEntry", "Clear finished rolls on dungeon entry", 122, false)
 label("Window", "GameFontNormal", 18, 209)
 checkbox("autoOpen", "Open the table when a loot roll starts", 228, true)
-checkbox("showMinimapButton", "Show minimap button", 256, true)
-label("Open these options anytime with /rt options.", "GameFontDisableSmall", 19, 340)
+checkbox("restoreOnNewRoll", "Restore minimized table on new rolls", 256, true)
+checkbox("showMinimapButton", "Show minimap button", 284, true)
+label("Open these options anytime with /rt options.", "GameFontDisableSmall", 19, 368)
 
 local function stepper(key, title, y, low, high, step, default, render)
     label(title, "GameFontHighlight", 20, y + 5)
@@ -103,7 +104,7 @@ local updateRarity = stepper("minimumQuality", "Minimum item rarity", 159, 0, 5,
             label:SetTextColor(r, g, b)
         end
     end)
-local updateScale = stepper("scalePercent", "Roll table scale", 293, 70, 150, 5, 100,
+local updateScale = stepper("scalePercent", "Roll table scale", 321, 70, 150, 5, 100,
     function(label, percent) label:SetText(percent .. "%") end)
 
 function addon.RefreshOptions()
