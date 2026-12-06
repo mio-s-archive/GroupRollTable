@@ -1,5 +1,9 @@
 # Group Roll Table changelog
 
+## 0.9.2
+
+- The character window now appears in front of the roll table when they overlap. This applies to Compact, Detailed, and the minimized title bar.
+
 ## 0.9.1
 
 - **Escape keeps the roll table open.** Press Escape to dismiss the options panel while keeping Compact, Detailed, or the minimized title bar on screen. Click **X** to close the table.

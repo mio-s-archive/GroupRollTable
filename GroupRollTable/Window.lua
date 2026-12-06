@@ -4,7 +4,7 @@ local panel = CreateFrame("Frame", "GroupRollTableWindow", UIParent, "BackdropTe
 panel:Hide()
 panel:SetSize(524, 422)
 panel:SetPoint("RIGHT", UIParent, "RIGHT", -36, 0)
-panel:SetFrameStrata("DIALOG")
+panel:SetFrameStrata("LOW")
 panel:SetClampedToScreen(true)
 panel:SetMovable(true)
 panel:EnableMouse(true)
